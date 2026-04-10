@@ -1,0 +1,408 @@
+{
+  "info": {
+    "_postman_id": "5fb9f6f1-7f7d-4d1e-9c7f-6b6ad9a7f9aa",
+    "name": "Café Holiday - API Test Collection",
+    "description": "Import this Postman collection to test all Café Holiday APIs (JWT auth, menu, orders, analytics, reviews, coupons, favorites, reorder).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "customerEmail", "value": "customer1@test.com" },
+    { "key": "customerPassword", "value": "Customer@123" },
+    { "key": "adminEmail", "value": "admin@cafe.com" },
+    { "key": "adminPassword", "value": "Admin@123" },
+    { "key": "customerToken", "value": "" },
+    { "key": "adminToken", "value": "" },
+    { "key": "menuId", "value": "" },
+    { "key": "orderId", "value": "" },
+    { "key": "couponCode", "value": "SAVE10" }
+  ],
+  "item": [
+    {
+      "name": "Auth - Register Customer",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Customer One\",\n  \"email\": \"{{customerEmail}}\",\n  \"password\": \"{{customerPassword}}\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/auth/register"
+        }
+      }
+    },
+    {
+      "name": "Auth - Login Customer (sets customerToken manually)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{customerEmail}}\",\n  \"password\": \"{{customerPassword}}\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/auth/login"
+        },
+        "event": [
+          {
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "const json = pm.response.json();",
+                "if (json && json.accessToken) { pm.collectionVariables.set('customerToken', json.accessToken); }"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Auth - Login Admin (sets adminToken manually)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/auth/login"
+        },
+        "event": [
+          {
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "const json = pm.response.json();",
+                "if (json && json.accessToken) { pm.collectionVariables.set('adminToken', json.accessToken); }"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Menu - List (with filters + popularity sort)",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/menu?search=coffee&category=Coffee&veg=true&minPrice=50&maxPrice=300&sort=popularity,desc&page=0&size=10",
+          "host": ["{{baseUrl}}"],
+          "path": ["menu"],
+          "query": [
+            { "key": "search", "value": "coffee" },
+            { "key": "category", "value": "Coffee" },
+            { "key": "veg", "value": "true" },
+            { "key": "minPrice", "value": "50" },
+            { "key": "maxPrice", "value": "300" },
+            { "key": "sort", "value": "popularity,desc" },
+            { "key": "page", "value": "0" },
+            { "key": "size", "value": "10" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Menu - Get by ID (menuId)",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/menu/{{menuId}}"
+        }
+      }
+    },
+    {
+      "name": "Admin - Create Menu Item",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Hazelnut Cappuccino\",\n  \"description\": \"Creamy hazelnut cappuccino\",\n  \"price\": 199.00,\n  \"category\": \"Coffee\",\n  \"isVeg\": true,\n  \"isAvailable\": true\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/menu"
+        },
+        "event": [
+          {
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "const json = pm.response.json();",
+                "if (json && json.id) { pm.collectionVariables.set('menuId', String(json.id)); }"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Admin - Update Menu Item (menuId)",
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Hazelnut Cappuccino (Updated)\",\n  \"description\": \"Updated description\",\n  \"price\": 209.00,\n  \"category\": \"Coffee\",\n  \"isVeg\": true,\n  \"isAvailable\": true\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/menu/{{menuId}}"
+        }
+      }
+    },
+    {
+      "name": "Customer - Place Order (no coupon)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"items\": [\n    { \"menuItemId\": {{menuId}}, \"quantity\": 2 }\n  ]\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/orders"
+        },
+        "event": [
+          {
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "const json = pm.response.json();",
+                "if (json && json.id) { pm.collectionVariables.set('orderId', String(json.id)); }"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Customer - Order History",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/orders/user?page=0&size=20"
+        }
+      }
+    },
+    {
+      "name": "Admin - Get All Orders",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/orders?page=0&size=20"
+        }
+      }
+    },
+    {
+      "name": "Admin - Update Order Status (orderId)",
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"READY\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/orders/{{orderId}}/status"
+        }
+      }
+    },
+    {
+      "name": "Customer - Reorder (reorder orderId)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/orders/reorder/{{orderId}}"
+        }
+      }
+    },
+    {
+      "name": "Customer - Create Review",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"menuItemId\": {{menuId}},\n  \"rating\": 5,\n  \"comment\": \"Great taste!\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/reviews"
+        }
+      }
+    },
+    {
+      "name": "Reviews - List for Menu (public)",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/reviews/menu/{{menuId}}?page=0&size=20"
+        }
+      }
+    },
+    {
+      "name": "Admin - Create Coupon",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"{{couponCode}}\",\n  \"discountType\": \"PERCENTAGE\",\n  \"discountValue\": 10,\n  \"expiryDate\": \"2099-12-31\",\n  \"active\": true\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/coupons"
+        }
+      }
+    },
+    {
+      "name": "Customer - Place Order (with coupon)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"items\": [\n    { \"menuItemId\": {{menuId}}, \"quantity\": 2 }\n  ],\n  \"couponCode\": \"{{couponCode}}\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/orders"
+        },
+        "event": [
+          {
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "const json = pm.response.json();",
+                "if (json && json.id) { pm.collectionVariables.set('orderId', String(json.id)); }"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Admin - List Coupons",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/coupons?page=0&size=50"
+        }
+      }
+    },
+    {
+      "name": "Admin - Update Coupon (id placeholder)",
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"{{couponCode}}\",\n  \"discountType\": \"PERCENTAGE\",\n  \"discountValue\": 15,\n  \"expiryDate\": \"2099-12-31\",\n  \"active\": true\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/coupons/<COUPON_DB_ID>"
+        }
+      }
+    },
+    {
+      "name": "Admin - Delete Coupon (id placeholder)",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/coupons/<COUPON_DB_ID>"
+        }
+      }
+    },
+    {
+      "name": "Customer - Add Favorite (menuId)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/favorites/{{menuId}}"
+        }
+      }
+    },
+    {
+      "name": "Customer - List Favorites",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/favorites?page=0&size=20"
+        }
+      }
+    },
+    {
+      "name": "Admin - Delete Menu Item (menuId) [after orders]",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/menu/{{menuId}}"
+        }
+      }
+    },
+    {
+      "name": "Admin - Analytics Summary (today)",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/analytics/summary"
+        }
+      }
+    }
+  ]
+}
+

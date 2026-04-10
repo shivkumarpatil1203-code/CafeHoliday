@@ -2,7 +2,7 @@ package com.cafeHoliday.cafe.holiday.controller;
 
 import com.cafeHoliday.cafe.holiday.dto.response.AnalyticsSummaryResponse;
 import com.cafeHoliday.cafe.holiday.service.AnalyticsService;
-import lombok.RequiredArgsConstructor;
+import lombok.RequiredArgsConstructor; 
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;

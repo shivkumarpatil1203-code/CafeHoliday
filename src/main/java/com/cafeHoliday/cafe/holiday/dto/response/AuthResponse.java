@@ -6,6 +6,7 @@ import lombok.Value;
 @Value
 @Builder
 public class AuthResponse {
+	Long userId;
 	String accessToken;
 	String tokenType;
 	long expiresInMs;

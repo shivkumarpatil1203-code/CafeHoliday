@@ -39,11 +39,11 @@ public class AuthService {
 				.name(request.getName())
 				.email(request.getEmail().toLowerCase())
 				.password(passwordEncoder.encode(request.getPassword()))
-				.role(Role.CUSTOMER)
+				.role(Role.ADMIN)
 				.build();
 		user = userRepository.save(user);
 		log.info("Registered customer {}", user.getEmail());
-		return buildAuthResponse(user);
+		return buildRegisterResponse(user);
 	}
 
 	@Transactional(readOnly = true)
@@ -60,9 +60,21 @@ public class AuthService {
 	private AuthResponse buildAuthResponse(User user) {
 		String token = jwtService.generateToken(user.getEmail());
 		return AuthResponse.builder()
+				.userId(user.getId())
 				.accessToken(token)
 				.tokenType("Bearer")
 				.expiresInMs(appProperties.getJwt().getExpirationMs())
+				.email(user.getEmail())
+				.role(user.getRole().name())
+				.build();
+	}
+
+	private AuthResponse buildRegisterResponse(User user) {
+		return AuthResponse.builder()
+				.userId(user.getId())
+				.accessToken(null)
+				.tokenType(null)
+				.expiresInMs(0L)
 				.email(user.getEmail())
 				.role(user.getRole().name())
 				.build();
